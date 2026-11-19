@@ -41,7 +41,7 @@ public class CommandLineParametersTests
         using var parameters = new CommandLineParameters(["only"], false);
 
         Assert.Equal("only", parameters[0]);
-        Assert.Throws<IndexOutOfRangeException>(() => parameters[1]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => parameters[1]);
     }
 }
 
