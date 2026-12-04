@@ -90,4 +90,4 @@ yaf-langmgr C:\YAF\Languages -uglify
 
 ### Yet Another Forum Community Support
 
-If you have any questions, please visit the YAF Community Support forum: [https://forum.yetanotherforum.net](https://forum.yetanotherforum.net), or visit the Wiki for More Informations.
+If you have any questions, please visit the YAF Community Support forum: [https://yetanotherforum.net/Forums](https://yetanotherforum.net/Forums), or visit the Wiki for More Informations.
