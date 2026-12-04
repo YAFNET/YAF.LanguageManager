@@ -26,9 +26,8 @@ namespace YAFNET.LanguageManager;
 
 using System;
 using System.Collections.Generic;
-
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 /// <summary>
 /// Class Page.
@@ -39,7 +38,7 @@ public class Page
     /// Gets or sets the name.
     /// </summary>
     /// <value>The name.</value>
-    [JsonProperty("@name")]
+    [JsonPropertyName("@name")]
     public string Name { get; set; }
 
     /// <summary>
@@ -50,66 +49,52 @@ public class Page
     public List<Resource> Resource { get; set; }
 }
 
-internal class ResourceListConverter : JsonConverter
+/// <summary>
+/// Reads the texts of a language page: an array, or a single object if the page has only one text
+/// (the language files were converted from xml). They are always written as an array.
+/// </summary>
+internal sealed class ResourceListConverter : JsonConverter<List<Resource>>
 {
-    public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+    public override List<Resource> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        var token = JToken.Load(reader);
-        var list = new List<Resource>();
-
-        if (token.Type == JTokenType.Array)
+        return reader.TokenType switch
         {
-            var array = (JArray)token;
-
-            return array.ToObject<List<Resource>>();
-        }
-
-        var item = (JObject)token;
-
-        list.Add(item.ToObject<Resource>());
-
-        return list;
+            JsonTokenType.StartArray => JsonSerializer.Deserialize<List<Resource>>(ref reader, options),
+            JsonTokenType.StartObject => [JsonSerializer.Deserialize<Resource>(ref reader, options)],
+            _ => throw new JsonException($"Unexpected token {reader.TokenType} for the texts of a language page.")
+        };
     }
 
-    public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+    public override void Write(Utf8JsonWriter writer, List<Resource> value, JsonSerializerOptions options)
     {
-        throw new NotImplementedException();
-    }
-
-    public override bool CanWrite => false;
-
-    public override bool CanConvert(Type objectType)
-    {
-        return objectType.IsGenericType && objectType.GetGenericTypeDefinition() == typeof(List<>);
+        JsonSerializer.Serialize(writer, value, options);
     }
 }
 
 /// <summary>
 /// Class Resource.
 /// </summary>
-[JsonObject]
 public class Resource
 {
-    [JsonProperty("@tag")]
+    [JsonPropertyName("@tag")]
     public string Tag { get; set; }
 
-    [JsonProperty("#text")]
+    [JsonPropertyName("#text")]
     public string Text { get; set; }
 }
 
 public class Resources
 {
-    [JsonProperty("@language")]
+    [JsonPropertyName("@language")]
     public string Language { get; set; }
 
-    [JsonProperty("@code")]
+    [JsonPropertyName("@code")]
     public string Code { get; set; }
 
-    [JsonProperty("page")]
+    [JsonPropertyName("page")]
     public List<Page> Page { get; set; }
 }
 
-[JsonObject]
 public class ResourcesFile
 {
     public Resources Resources { get; set; }

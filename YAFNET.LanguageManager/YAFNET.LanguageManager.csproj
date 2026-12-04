@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <!-- MinimalJsonEncoder (a JavaScriptEncoder works on char pointers) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Title>YAFNET.LanguageManager</Title>
     <Version>1.0.9</Version>
     <Description>Tool for synchronization, packing and automatic translation of YAF.NET language file</Description>
@@ -24,7 +26,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.37.0.15768">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

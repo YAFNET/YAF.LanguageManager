@@ -4,8 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-
-using Newtonsoft.Json;
+using System.Text.Json;
 
 using YAFNET.LanguageManager.Utils;
 
@@ -185,34 +184,74 @@ public sealed class SaveDebugTests : IDisposable
 public class LanguageFileTests
 {
     [Fact]
-    public void ResourceListConverter_CannotWrite()
+    public void Deserialize_ReadsSingleResourceAsList_AndWritesArray()
     {
-        var converter = new ResourceListConverter();
+        var page = JsonSerializer.Deserialize<Page>(
+            """{"@name":"COMMON","Resource":{"@tag":"OK","#text":"Ok"}}""",
+            LanguageJson.Minified);
 
-        Assert.False(converter.CanWrite);
-        Assert.Throws<NotImplementedException>(
-            () => converter.WriteJson(null, null, JsonSerializer.CreateDefault()));
+        var resource = Assert.Single(page.Resource);
+        Assert.Equal("Ok", resource.Text);
+
+        Assert.Equal(
+            """{"@name":"COMMON","Resource":[{"@tag":"OK","#text":"Ok"}]}""",
+            JsonSerializer.Serialize(page, LanguageJson.Minified));
     }
 
     [Theory]
-    [InlineData(typeof(List<Resource>), true)]
-    [InlineData(typeof(List<string>), true)]
-    [InlineData(typeof(Dictionary<string, Resource>), false)]
-    [InlineData(typeof(Resource), false)]
-    public void ResourceListConverter_CanConvert(Type type, bool expected)
+    [InlineData("""{"@name":"COMMON","Resource":"text"}""")]
+    [InlineData("""{"@name":"COMMON","Resource":1}""")]
+    public void Deserialize_BrokenResources_Throw(string json)
     {
-        Assert.Equal(expected, new ResourceListConverter().CanConvert(type));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Page>(json, LanguageJson.Minified));
     }
 
     [Fact]
     public void Deserialize_ReadsArrayOfResources()
     {
-        var page = JsonConvert.DeserializeObject<Page>(
-            """{"@name":"COMMON","Resource":[{"@tag":"OK","#text":"Ok"},{"@tag":"NO","#text":"No"}]}""");
+        var page = JsonSerializer.Deserialize<Page>(
+            """{"@name":"COMMON","Resource":[{"@tag":"OK","#text":"Ok"},{"@tag":"NO","#text":"No"}]}""",
+            LanguageJson.Indented);
 
         Assert.Equal("COMMON", page.Name);
         Assert.Equal(2, page.Resource.Count);
         Assert.Equal("No", page.Resource[1].Text);
+    }
+
+    [Fact]
+    public void Serialize_Indented_WritesTheNewtonsoftFormat()
+    {
+        var file = new ResourcesFile
+        {
+            Resources = new Resources
+            {
+                Language = "Deutsch",
+                Code = "de",
+                Page =
+                [
+                    new Page
+                    {
+                        Name = "DEFAULT",
+                        Resource =
+                        [
+                            new Resource { Tag = "HTML", Text = "<b>Grüße</b> & \"Zitat\" \\ 😀\u00a0Ende\nZeile 2" },
+                            new Resource { Tag = "EMPTY", Text = null }
+                        ]
+                    },
+                    new Page { Name = "NONE", Resource = [] }
+                ]
+            }
+        };
+
+        // the output of Newtonsoft.Json (JsonSerializer with Formatting.Indented) for the same object
+        const string Newtonsoft =
+            "{\r\n  \"Resources\": {\r\n    \"@language\": \"Deutsch\",\r\n    \"@code\": \"de\",\r\n    \"page\": [\r\n      {\r\n"
+            + "        \"@name\": \"DEFAULT\",\r\n        \"Resource\": [\r\n          {\r\n            \"@tag\": \"HTML\",\r\n"
+            + "            \"#text\": \"<b>Grüße</b> & \\\"Zitat\\\" \\\\ 😀\u00a0Ende\\nZeile 2\"\r\n          },\r\n          {\r\n"
+            + "            \"@tag\": \"EMPTY\",\r\n            \"#text\": null\r\n          }\r\n        ]\r\n      },\r\n      {\r\n"
+            + "        \"@name\": \"NONE\",\r\n        \"Resource\": []\r\n      }\r\n    ]\r\n  }\r\n}";
+
+        Assert.Equal(Newtonsoft.Replace("\r\n", Environment.NewLine), JsonSerializer.Serialize(file, LanguageJson.Indented));
     }
 
     [Fact]
@@ -228,7 +267,7 @@ public class LanguageFileTests
             }
         };
 
-        var json = JsonConvert.SerializeObject(file);
+        var json = JsonSerializer.Serialize(file, LanguageJson.Minified);
 
         Assert.Equal(
             """{"Resources":{"@language":"German","@code":"de","page":[{"@name":"COMMON","Resource":[{"@tag":"OK","#text":"Ok"}]}]}}""",

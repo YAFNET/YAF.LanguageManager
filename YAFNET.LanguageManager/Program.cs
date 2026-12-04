@@ -32,14 +32,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using System.Threading.Tasks;
 
-using Newtonsoft.Json;
-
 using YAFNET.LanguageManager.Utils;
-
-using Formatting = Newtonsoft.Json.Formatting;
-using JsonSerializer = Newtonsoft.Json.JsonSerializer;
 
 internal static class Program
 {
@@ -206,7 +202,7 @@ internal static class Program
 
             DebugHelper.DisplayAndLogMessage($"Writing Output File '{file}'...");
 
-            await WriteResourcesFileAsync(file, resourcesFile, Formatting.Indented);
+            await WriteResourcesFileAsync(file, resourcesFile, indented: true);
         }
 
         // Remove legacy Resources
@@ -261,7 +257,7 @@ internal static class Program
 
             ShowDivider(0);
 
-            await WriteResourcesFileAsync(file, deleteResourceFile, Formatting.Indented);
+            await WriteResourcesFileAsync(file, deleteResourceFile, indented: true);
         }
 
         DebugHelper.DisplayAndLogMessage("All Languages Synced!");
@@ -279,7 +275,7 @@ internal static class Program
 
             DebugHelper.DisplayAndLogMessage($"Writing Output File '{file}'...");
 
-            await WriteResourcesFileAsync(file, resourcesFile, Formatting.None);
+            await WriteResourcesFileAsync(file, resourcesFile, indented: false);
         }
 
         Console.WriteLine("Done!");
@@ -297,7 +293,7 @@ internal static class Program
 
             DebugHelper.DisplayAndLogMessage($"Writing Output File '{file}'...");
 
-            await WriteResourcesFileAsync(file, resourcesFile, Formatting.Indented);
+            await WriteResourcesFileAsync(file, resourcesFile, indented: true);
         }
 
         Console.WriteLine("Done!");
@@ -310,10 +306,8 @@ internal static class Program
     /// <returns>ResourcesFile.</returns>
     internal static ResourcesFile LoadFile(string filePath)
     {
-        using var file = File.OpenText(filePath);
-        using var reader = new JsonTextReader(file);
-        var serializer = new JsonSerializer();
-        var languageResource = serializer.Deserialize<ResourcesFile>(reader);
+        using var file = File.OpenRead(filePath);
+        var languageResource = JsonSerializer.Deserialize<ResourcesFile>(file, LanguageJson.Indented);
 
         // transform the page and tag name ToUpper...
         languageResource.Resources.Page.ForEach(p => p.Name = p.Name.ToUpperInvariant());
@@ -333,18 +327,15 @@ internal static class Program
     /// </summary>
     /// <param name="filePath">The destination file path.</param>
     /// <param name="resourcesFile">The resources file to write.</param>
-    /// <param name="formatting">The JSON formatting to use.</param>
-    internal static async Task WriteResourcesFileAsync(string filePath, ResourcesFile resourcesFile, Formatting formatting)
+    /// <param name="indented">Write the JSON indented (otherwise minified).</param>
+    internal static async Task WriteResourcesFileAsync(string filePath, ResourcesFile resourcesFile, bool indented)
     {
         var tempFilePath = $"{filePath}.tmp";
 
-        var serializer = new JsonSerializer { Formatting = formatting };
-
-        await using (var sw = new StreamWriter(tempFilePath))
-        await using (JsonWriter writer = new JsonTextWriter(sw))
-        {
-            serializer.Serialize(writer, resourcesFile);
-        }
+        // UTF-8 without BOM, as before
+        await File.WriteAllTextAsync(
+            tempFilePath,
+            JsonSerializer.Serialize(resourcesFile, indented ? LanguageJson.Indented : LanguageJson.Minified));
 
         File.Move(tempFilePath, filePath, true);
     }
@@ -456,7 +447,7 @@ internal static class Program
 
             ShowDivider(0);
 
-            await WriteResourcesFileAsync(file, resourcesFile, Formatting.Indented);
+            await WriteResourcesFileAsync(file, resourcesFile, indented: true);
         }
     }
 

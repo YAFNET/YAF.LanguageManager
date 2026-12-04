@@ -6,10 +6,9 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-
-using Newtonsoft.Json;
 
 // Program uses global state (Console, Trace listeners, a static HttpClient), so tests must not run in parallel.
 [CollectionDefinition(Name, DisableParallelization = true)]
@@ -39,7 +38,7 @@ internal sealed class FakeTranslationHandler(Func<HttpRequestMessage, HttpRespon
         new(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
 
     public static string TranslationResponse(string text) =>
-        $"[[[{JsonConvert.ToString(text)},\"source\",null,null,1]],null,\"en\"]";
+        $"[[[{JsonSerializer.Serialize(text)},\"source\",null,null,1]],null,\"en\"]";
 
     public static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -142,6 +141,6 @@ public abstract class ProgramTestBase : IDisposable
             }
         };
 
-        return JsonConvert.SerializeObject(file, Formatting.Indented);
+        return JsonSerializer.Serialize(file, new JsonSerializerOptions { WriteIndented = true });
     }
 }

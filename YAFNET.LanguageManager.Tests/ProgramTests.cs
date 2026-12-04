@@ -4,8 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-using Newtonsoft.Json;
-
 [Collection(NonParallelCollection.Name)]
 public class ProgramTests : ProgramTestBase
 {
@@ -286,7 +284,7 @@ public class ProgramTests : ProgramTestBase
         var file = Program.LoadFile(path);
         file.Resources.Page[0].Resource[0].Text = "Changed";
 
-        await Program.WriteResourcesFileAsync(path, file, Formatting.None);
+        await Program.WriteResourcesFileAsync(path, file, indented: false);
 
         Assert.Equal("Changed", Text(Program.LoadFile(path), "COMMON", "OK"));
         Assert.False(File.Exists($"{path}.tmp"));
