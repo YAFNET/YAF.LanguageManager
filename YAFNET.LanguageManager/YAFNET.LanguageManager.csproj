@@ -17,6 +17,7 @@
     <PackageId>YAFNET.LanguageManager</PackageId>
     <Authors>YetAnotherForum.NET</Authors>
     <Company>YetAnotherForum.NET</Company>
+	<PackageIcon>yaf.png</PackageIcon>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/YAFNET/YAF.LanguageManager</PackageProjectUrl>
     <RepositoryUrl>https://github.com/YAFNET/YAF.LanguageManager</RepositoryUrl>
