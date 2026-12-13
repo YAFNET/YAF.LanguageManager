@@ -6,7 +6,7 @@
     <!-- MinimalJsonEncoder (a JavaScriptEncoder works on char pointers) -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Title>YAFNET.LanguageManager</Title>
-    <Version>1.0.10</Version>
+    <Version>1.0.11</Version>
     <Description>Tool for synchronization, packing and automatic translation of YAF.NET language file</Description>
     <Copyright>Copyright © YetAnotherForum.NET</Copyright>
   </PropertyGroup>
